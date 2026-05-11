@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Latihan Soal IPA Kelas 6</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            /* Gradasi Neon Pink ke Yellow */
+            background: linear-gradient(135deg, #ff00ff, #ffff00);
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+            max-width: 850px;
+            width: 100%;
+            text-align: center;
+            color: #333;
+        }
+        h1, h2 { margin-top: 0; color: #222; }
+        .subtitle { color: #666; margin-bottom: 20px; font-size: 0.9em; }
+        .materi { font-weight: bold; }
+        
+        /* Screens */
+        .screen { display: none; }
+        .screen.active { display: block; }
+        
+        /* Form & Buttons */
+        input[type="text"] {
+            width: 100%; padding: 12px; margin: 10px 0;
+            border: 2px solid #ddd; border-radius: 8px; font-size: 16px;
+        }
+        button {
+            background: linear-gradient(90deg, #ff00ff, #ff9900);
+            color: white; border: none; padding: 12px 24px;
+            border-radius: 8px; font-size: 16px; cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s; margin: 5px;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(255,0,255,0.4); }
+        button:disabled { background: #ccc; cursor: not-allowed; transform: none; box-shadow: none; }
+        button.secondary { background: #555; }
+        button.secondary:hover { background: #333; }
+        
+        /* Quiz UI */
+        #question-counter { font-weight: bold; color: #ff00ff; margin-bottom: 10px; }
+        #question-text { font-weight: bold; font-size: 18px; margin: 15px 0 20px; text-align: left; line-height: 1.5; }
+        .options { font-weight: 500; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+        .option-btn {
+            background: #f8f9fa; border: 2px solid #e9ecef; padding: 12px 15px;
+            border-radius: 8px; cursor: pointer; transition: 0.2s;
+        }
+        .option-btn:hover { border-color: #ff00ff; background: #fff0f5; }
+        .option-btn.selected { border-color: #ff00ff; background: #ffe6ff; font-weight: bold; }
+        
+        /* Result */
+        #score-display { font-size: 64px; font-weight: bold; color: #ff00ff; margin: 10px 0; }
+        .error { color: #d00; font-size: 14px; display: none; margin-bottom: 10px; }
+        
+        /* Discussion */
+        .disc-item { background: #fafafa; border: 1px solid #eee; padding: 15px; margin: 10px 0; text-align: left; border-radius: 8px; }
+        .disc-q { font-weight: bold; margin-bottom: 5px; }
+        .disc-a { color: #0a8a00; font-weight: bold; margin-bottom: 8px; }
+        .disc-alt { font-size: 14px; color: #555; margin: 5px 0 0; padding-left: 15px; }
+        .disc-alt strong { color: #d63384; }
+        .disc-wrapper { max-height: 400px; overflow-y: auto; padding-right: 10px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Start Screen -->
+    <div id="start-screen" class="screen active">
+        <h1>Latihan Soal - IPA Kelas 6</h1>
+        <p class="subtitle">Try Out US - Soal Nomor 1-20</p>
+        <p class="materi">Materi Latihan: Gerak Bumi, Tata Surya, Energi Terbarukan & Perubahan Energi</p>
+        <input type="text" id="nama" placeholder="Silahkan masukkan nama">
+        <p id="error-msg" class="error">Nama harus diisi untuk memulai!</p>
+        <button onclick="startQuiz()">Mulai Ujian</button>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quiz-screen" class="screen">
+        <div id="question-counter">Soal 1/20</div>
+        <div id="question-text"></div>
+        <div id="options-container" class="options"></div>
+        <div style="margin-top: 20px;">
+            <button id="next-btn" onclick="nextQuestion()" disabled>Lanjut</button>
+        </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="screen">
+        <h2>Latihan Selesai!</h2>
+        <p>Selamat, <span id="result-name" style="font-weight:bold;"></span>!</p>
+        <div id="score-display">0</div>
+        <p>Skor Anda</p>
+        <button onclick="resetQuiz()">Coba Lagi</button>
+        <button class="secondary" onclick="showDiscussion()">Pembahasan</button>
+    </div>
+
+    <!-- Discussion Screen -->
+    <div id="discussion-screen" class="screen">
+        <h2>Kunci & Pembahasan Alternatif</h2>
+        <div id="discussion-list" class="disc-wrapper"></div>
+        <button onclick="showResult()">Kembali ke Hasil</button>
+    </div>
+</div>
+
+<script>
+    // Data Soal (1-20)
+    const questions = [
+        { num: 1, q: "Peristiwa pergantian siang dan malam terjadi karena...", opts: ["A. Bumi mengelilingi Matahari", "B. Bumi berputar pada porosnya", "C. Bulan mengelilingi Bumi", "D. Matahari berputar pada porosnya"], correct: "B", alt1: "Rotasi Bumi membuat bagian Bumi yang menghadap Matahari mengalami siang, sedangkan yang membelakangi mengalami malam. Bayangkan Bumi seperti bola yang diputar di bawah lampu sorot!", alt2: "Jika Bumi tidak berotasi, satu sisi akan selalu siang dan sisi lain selalu malam. Karena Bumi berputar 1x setiap ~24 jam, kita merasakan pergantian siang-malam secara teratur." },
+        { num: 2, q: "Salah satu akibat dari gerak revolusi Bumi adalah...", opts: ["A. Terjadinya perbedaan waktu di berbagai tempat", "B. Terjadinya gerak semu harian Matahari", "C. Pergantian musim di belahan Bumi utara dan selatan", "D. Bentuk Bumi yang sedikit pepat di kutub"], correct: "C", alt1: "Revolusi Bumi + kemiringan sumbu Bumi (23,5°) menyebabkan intensitas cahaya Matahari berbeda-beda sepanjang tahun di tiap belahan Bumi → terjadilah 4 musim.", alt2: "Perbedaan waktu (A) dan gerak semu Matahari (B) adalah akibat rotasi, bukan revolusi. Bentuk Bumi pepat (D) akibat gaya sentrifugal rotasi." },
+        { num: 3, q: "Planet yang dikenal sebagai \"Planet Merah\" karena permukaannya mengandung banyak besi oksida adalah...", opts: ["A. Merkurius", "B. Venus", "C. Mars", "D. Jupiter"], correct: "C", alt1: "Permukaan Mars kaya akan besi yang teroksidasi (berkarat), sehingga tampak kemerahan dari luar angkasa. Makanya dijuluki \"The Red Planet\".", alt2: "Merkurius (abu-abu), Venus (kuning keputihan karena awan tebal), Jupiter (bergaris oranye-putih). Hanya Mars yang dominan merah!" },
+        { num: 4, q: "Jika di Jakarta (WIB) menunjukkan pukul 10.00, maka pukul berapa di Jayapura (WIT)?", opts: ["A. 08.00", "B. 09.00", "C. 11.00", "D. 12.00"], correct: "D", alt1: "WIB (UTC+7), WIT (UTC+9) → Selisih 2 jam. Jayapura lebih timur, jadi waktunya lebih cepat: 10.00 + 2 jam = 12.00.", alt2: "Ingat rumus: \"Timur lebih cepat, Barat lebih lambat\". Jayapura di timur Jakarta → tambah jamnya!" },
+        { num: 5, q: "Perhatikan data berikut!<br>1. Memiliki cincin yang jelas terlihat<br>2. Termasuk planet terbesar di Tata Surya<br>3. Memiliki bintik merah raksasa<br>4. Terletak paling dekat dengan Matahari<br>Ciri-ciri planet Jupiter ditunjukkan oleh nomor...", opts: ["A. 1 dan 2", "B. 2 dan 3", "C. 3 dan 4", "D. 1 dan 4"], correct: "B", alt1: "Jupiter adalah planet terbesar (2) dan memiliki \"Great Red Spot\" yaitu badai raksasa yang sudah berlangsung ratusan tahun (3). Cincin jelas (1) lebih khas Saturnus.", alt2: "Jupiter memang punya cincin tipis, tapi tidak sejelas Saturnus. Yang paling dekat Matahari (4) adalah Merkurius, bukan Jupiter." },
+        { num: 6, q: "Berikut ini yang merupakan sumber energi terbarukan adalah...", opts: ["A. Batu bara, minyak bumi, gas alam", "B. Matahari, angin, air", "C. Bensin, solar, avtur", "D. Nuklir, gambut, lignit"], correct: "B", alt1: "Energi terbarukan = sumbernya tidak akan habis karena terus diperbarui alam. Matahari bersinar tiap hari, angin selalu bertiup, air mengalir dalam siklus hidrologi.", alt2: "Fosil (A dan C) butuh jutaan tahun untuk terbentuk → tidak terbarukan. Nuklir (D) bahan bakunya (uranium) juga terbatas." },
+        { num: 7, q: "Saat menyalakan kipas angin, terjadi perubahan energi...", opts: ["A. Listrik → Panas → Gerak", "B. Listrik → Gerak → Angin", "C. Kimia → Listrik → Gerak", "D. Gerak → Listrik → Cahaya"], correct: "B", alt1: "Listrik dari stopkontak menggerakkan motor kipas (energi gerak), baling-baling yang berputar mendorong udara → menghasilkan angin.", alt2: "Angin bukan bentuk energi utama, melainkan hasil dari energi gerak. Jadi urutan yang tepat: listrik diubah jadi gerak, gerak menghasilkan aliran udara (angin)." },
+        { num: 8, q: "Efek rumah kaca yang berlebihan dapat menyebabkan pemanasan global. Gas berikut yang paling berkontribusi terhadap efek rumah kaca adalah...", opts: ["A. Oksigen", "B. Nitrogen", "C. Karbon dioksida", "D. Hidrogen"], correct: "C", alt1: "CO₂ dari pembakaran BBM, pabrik, dan deforestasi menumpuk di atmosfer → memerangkap panas Matahari → suhu Bumi naik → pemanasan global.", alt2: "Oksigen dan nitrogen justru dominan di atmosfer tapi tidak memerangkap panas. CO₂, metana, dan uap air adalah gas rumah kaca utama." },
+        { num: 9, q: "Pak Budi memasang panel surya di atap rumahnya untuk mengurangi tagihan listrik. Energi yang dimanfaatkan Pak Budi berasal dari...", opts: ["A. Angin", "B. Air", "C. Matahari", "D. Panas bumi"], correct: "C", alt1: "Panel surya (solar cell) mengubah energi cahaya Matahari langsung menjadi listrik melalui efek fotovoltaik. Ramah lingkungan dan gratis setelah instalasi!", alt2: "Kelebihan energi surya: tidak berisik, tidak polusi, cocok untuk daerah terpencil. Kekurangan: tergantung cuaca dan butuh baterai untuk penyimpanan." },
+        { num: 10, q: "Berikut ini adalah tindakan penghematan energi yang dapat dilakukan di rumah, kecuali...", opts: ["A. Mematikan lampu saat ruangan tidak digunakan", "B. Menggunakan peralatan elektronik berlabel hemat energi", "C. Menjemur pakaian dengan mesin pengering setiap hari", "D. Memanfaatkan cahaya alami di siang hari"], correct: "C", alt1: "Mesin pengering konsumsi listriknya besar. Lebih hemat: jemur di bawah sinar Matahari → gratis, pakaian wangi alami, dan tidak boros energi!", alt2: "Penghematan energi = mengurangi penggunaan yang tidak perlu. Pilihan A, B, D mengurangi konsumsi listrik. Pilihan C justru menambah beban energi." },
+        { num: 11, q: "Asteroid di Tata Surya umumnya terletak di antara orbit planet...", opts: ["A. Bumi dan Mars", "B. Mars dan Jupiter", "C. Jupiter dan Saturnus", "D. Venus dan Bumi"], correct: "B", alt1: "Sabuk asteroid utama terletak di antara orbit Mars dan Jupiter. Ribuan asteroid beredar di zona ini karena gravitasi Jupiter yang kuat mencegah mereka membentuk planet.", alt2: "Hafalan mudah: \"Mars-Jupiter = Sabuk Asteroid\". Di luar Jupiter ada asteroid Trojan, tapi sabuk utamanya tetap di antara Mars dan Jupiter." },
+        { num: 12, q: "Meteor yang berhasil mencapai permukaan Bumi tanpa habis terbakar di atmosfer disebut...", opts: ["A. Meteoroid", "B. Meteorit", "C. Komet", "D. Asteroid"], correct: "B", alt1: "Meteoroid: batu kecil di luar angkasa<br>Meteor: meteoroid yang terbakar di atmosfer (bintang jatuh)<br>Meteorit: sisa meteor yang sampai ke permukaan Bumi", alt2: "Ingat akhiran \"-it\" seperti \"batu\" → Meteorit = batu dari langit yang sudah mendarat di Bumi. Contoh terkenal: Meteorit Chelyabinsk (Rusia, 2013)." },
+        { num: 13, q: "Berikut ini yang merupakan contoh pemanfaatan energi alternatif dalam kehidupan sehari-hari adalah...", opts: ["A. Menggunakan mobil berbahan bakar bensin", "B. Memasak dengan kompor gas LPG", "C. Menggunakan lampu tenaga surya di taman", "D. Menyalakan AC dengan listrik PLN"], correct: "C", alt1: "Energi alternatif = pengganti energi fosil. Lampu surya menggunakan panel fotovoltaik yang mengubah cahaya Matahari jadi listrik → ramah lingkungan dan hemat!", alt2: "Pilihan A, B, D masih bergantung pada energi fosil atau listrik konvensional. Hanya C yang benar-benar memanfaatkan sumber energi terbarukan secara langsung." },
+        { num: 14, q: "Perhatikan pernyataan berikut!<br>1. Tidak menghasilkan asap polusi<br>2. Tersedia sepanjang waktu tanpa batas<br>3. Biaya pemasangan awal relatif mahal<br>4. Efisiensi tergantung kondisi cuaca<br>Kelebihan dan kekurangan energi matahari ditunjukkan oleh nomor...", opts: ["A. 1, 2, dan 3", "B. 1, 3, dan 4", "C. 2, 3, dan 4", "D. 1, 2, 3, dan 4"], correct: "B", alt1: "✅ Kelebihan energi matahari: Tidak polusi (1), Tersedia melimpah (tapi tidak 24 jam → poin 2 kurang tepat)<br>❌ Kekurangan: Biaya instalasi panel surya masih mahal (3), Tidak efektif saat mendung/malam (4)", alt2: "Poin 2 (\"tersedia sepanjang waktu\") salah karena Matahari tidak bersinar malam hari. Jadi yang benar: 1 (kelebihan), 3 & 4 (kekurangan)." },
+        { num: 15, q: "Gerakan Bulan mengelilingi Bumi disebut...", opts: ["A. Rotasi Bulan", "B. Revolusi Bulan", "C. Rotasi Bumi", "D. Revolusi Bumi"], correct: "B", alt1: "Rotasi Bulan: Bulan berputar pada porosnya (~27,3 hari)<br>Revolusi Bulan: Bulan mengelilingi Bumi (~27,3 hari) → menyebabkan fase Bulan", alt2: "Karena periode rotasi dan revolusi Bulan sama, kita selalu melihat sisi yang sama dari Bumi → fenomena \"synchronous rotation\"." },
+        { num: 16, q: "Pasang surut air laut terutama dipengaruhi oleh gaya gravitasi...", opts: ["A. Matahari saja", "B. Bumi saja", "C. Bulan dan Matahari", "D. Planet Jupiter"], correct: "C", alt1: "Gaya gravitasi Bulan paling dominan karena lebih dekat ke Bumi. Matahari juga berpengaruh, terutama saat posisi segaris (pasang purnama/perbani).", alt2: "Pasang Purnama: Bulan-Bumi-Matahari segaris → pasang tertinggi<br>Pasang Perbani: Bulan-Bumi-Matahari siku-siku → pasang terendah" },
+        { num: 17, q: "Ketika terjadi gerhana Matahari, posisi yang benar adalah...", opts: ["A. Bumi – Bulan – Matahari segaris", "B. Matahari – Bumi – Bulan segaris", "C. Bulan – Matahari – Bumi segaris", "D. Bumi – Matahari – Bulan segaris"], correct: "A", alt1: "Gerhana Matahari terjadi saat Bulan berada di antara Bumi dan Matahari, sehingga bayangan Bulan jatuh ke permukaan Bumi → siang hari menjadi gelap sesaat.", alt2: "Ingat: \"Gerhana Matahari = Bulan ngalangin Matahari\". Urutan: Bumi ← Bulan ← Matahari. Jangan terbalik dengan gerhana Bulan!" },
+        { num: 18, q: "Berikut ini yang bukan merupakan manfaat energi angin adalah...", opts: ["A. Menggerakkan kapal layar tradisional", "B. Menghasilkan listrik melalui turbin angin", "C. Membantu proses penyerbukan tanaman", "D. Menggerakkan pompa air di daerah pesisir"], correct: "C", alt1: "Penyerbukan tanaman dibantu oleh angin, serangga, burung, atau air — bukan oleh \"energi angin\" dalam konteks pemanfaatan teknologi. Ini adalah proses alami, bukan pemanfaatan energi.", alt2: "Manfaat energi angin: transportasi layar (A), pembangkit listrik (B), pompa air (D). Penyerbukan (C) adalah fungsi ekologis angin, bukan pemanfaatan energi oleh manusia." },
+        { num: 19, q: "Proses perubahan energi pada pembangkit listrik tenaga air (PLTA) adalah...", opts: ["A. Energi kimia → Energi gerak → Energi listrik", "B. Energi potensial air → Energi gerak → Energi listrik", "C. Energi panas → Energi uap → Energi listrik", "D. Energi nuklir → Energi panas → Energi listrik"], correct: "B", alt1: "Air di bendungan punya energi potensial → jatuh menggerakkan turbin (energi gerak) → turbin memutar generator → menghasilkan listrik.", alt2: "PLTA ramah lingkungan karena tidak bakar bahan bakar fosil. Cocok untuk daerah dengan aliran sungai deras dan ketinggian memadai." },
+        { num: 20, q: "Upaya yang dapat dilakukan siswa untuk menghemat energi di sekolah adalah...", opts: ["A. Menyalakan semua lampu kelas meski siang hari", "B. Mematikan kipas angin dan lampu saat keluar kelas", "C. Menggunakan kendaraan bermotor untuk jarak dekat", "D. Membuka jendela kelas saat AC menyala"], correct: "B", alt1: "Menghemat energi = mengurangi pemakaian yang tidak perlu. Mematikan alat elektronik saat tidak dipakai adalah tindakan sederhana tapi berdampak besar jika dilakukan bersama.", alt2: "Pilihan A, C, D justru boros energi:<br>A: lampu menyala sia-sia<br>C: emisi gas buang untuk jarak dekat<br>D: AC bekerja lebih keras → listrik boros" }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+    let userAnswers = [];
+    let userName = "";
+
+    function startQuiz() {
+        const nameInput = document.getElementById('nama');
+        if (!nameInput.value.trim()) {
+            document.getElementById('error-msg').style.display = 'block';
+            return;
+        }
+        document.getElementById('error-msg').style.display = 'none';
+        userName = nameInput.value.trim();
+        document.getElementById('start-screen').classList.remove('active');
+        document.getElementById('quiz-screen').classList.add('active');
+        resetState();
+        showQuestion();
+    }
+
+    function resetState() {
+        currentQ = 0;
+        score = 0;
+        userAnswers = [];
+        document.getElementById('next-btn').disabled = true;
+    }
+
+    function showQuestion() {
+        const qData = questions[currentQ];
+        document.getElementById('question-counter').textContent = `Soal ${currentQ + 1}/20`;
+        document.getElementById('question-text').innerHTML = qData.q;
+        
+        const optsContainer = document.getElementById('options-container');
+        optsContainer.innerHTML = '';
+        
+        qData.opts.forEach((opt, idx) => {
+            const btn = document.createElement('div');
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = () => selectOption(idx, btn, opt[0]); // opt[0] = A, B, C, or D
+            optsContainer.appendChild(btn);
+        });
+        document.getElementById('next-btn').disabled = true;
+    }
+
+    function selectOption(idx, btnEl, choice) {
+        document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+        btnEl.classList.add('selected');
+        userAnswers[currentQ] = choice;
+        document.getElementById('next-btn').disabled = false;
+    }
+
+    function nextQuestion() {
+        // Check answer
+        if (userAnswers[currentQ] === questions[currentQ].correct) {
+            score += 5; // 20 soal x 5 = 100
+        }
+        
+        currentQ++;
+        if (currentQ < questions.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('quiz-screen').classList.remove('active');
+        document.getElementById('discussion-screen').classList.remove('active');
+        document.getElementById('result-screen').classList.add('active');
+        document.getElementById('result-name').textContent = userName;
+        document.getElementById('score-display').textContent = score;
+    }
+
+    function showDiscussion() {
+        document.getElementById('result-screen').classList.remove('active');
+        document.getElementById('discussion-screen').classList.add('active');
+        
+        const list = document.getElementById('discussion-list');
+        list.innerHTML = '';
+        
+        questions.forEach((q, i) => {
+            const div = document.createElement('div');
+            div.className = 'disc-item';
+            div.innerHTML = `
+                <div class="disc-q">${i + 1}. ${q.q}</div>
+                <div class="disc-a">Jawaban Benar: ${q.correct}</div>
+                <div class="disc-alt"><strong>Pembahasan Alternatif 1:</strong><br>${q.alt1}</div>
+                <div class="disc-alt"><strong>Pembahasan Alternatif 2:</strong><br>${q.alt2}</div>
+            `;
+            list.appendChild(div);
+        });
+    }
+
+    function resetQuiz() {
+        document.getElementById('result-screen').classList.remove('active');
+        document.getElementById('start-screen').classList.add('active');
+        document.getElementById('nama').value = '';
+        resetState();
+    }
+</script>
+
+</body>
+</html>
